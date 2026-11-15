@@ -12,6 +12,17 @@ api.vainaboamobilidade.com.br {
 # React Router do lado do cliente.
 vainaboamobilidade.com.br, www.vainaboamobilidade.com.br {
 	encode gzip
+
+	# Links curtos pras lojas (ex: perfil do Instagram) — mais fáceis de digitar e de ler que a URL
+	# comprida da Play Store. Redirecionamento temporário (302) pra poder trocar o destino depois. O
+	# caminho tem que ser exato ("/motorista" sozinho, sem nada depois), pra não atrapalhar as rotas do
+	# site que começam com /motorista/ (ver App.jsx do fronttransportesapp).
+	@appcliente path /app /app/
+	redir @appcliente https://play.google.com/store/apps/details?id=com.vainaboa.cliente 302
+
+	@appmotorista path /motorista /motorista/
+	redir @appmotorista https://play.google.com/store/apps/details?id=com.vainaboa.motorista 302
+
 	root * /srv/frontend
 	try_files {path} /index.html
 	file_server
