@@ -85,7 +85,7 @@ namespace TransportesApp.Domain.Entities
 
         // Idade máxima aceita pro veículo no cadastro comum — mais permissiva que os 3 anos exigidos
         // pra assinar a categoria Executivo (ver VeiculoElegivelParaExecutivo).
-        public const int IdadeMaximaVeiculoAnos = 12;
+        public const int IdadeMaximaVeiculoAnos = 10;
 
         protected Motorista() { }
 
