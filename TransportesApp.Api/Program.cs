@@ -98,6 +98,7 @@ namespace TransportesApp.Api
             builder.Services.AddScoped<CarteiraMotoristaService>();
             builder.Services.AddScoped<BonusMotoristaService>();
             builder.Services.AddScoped<DespachoCorridasExecutivoService>();
+            builder.Services.AddScoped<DespachoEntregasService>();
             builder.Services.AddScoped<EnderecoAutocompleteService>();
             builder.Services.AddScoped<VerificacaoSmsService>();
             builder.Services.AddScoped<MensagemChatService>();

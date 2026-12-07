@@ -19,6 +19,13 @@ namespace TransportesApp.Domain.Entities
         // Carro por padrão (corridas anteriores à moto) — só motorista do mesmo tipo vê e aceita a
         // corrida (ver CorridaService.ListarPendentesAsync/AtribuirMotoristaAsync).
         public TipoVeiculo TipoVeiculo { get; private set; }
+
+        // Entrega/mudança de carga em vez de passageiro (ver CriarEntrega): VeiculoEntrega é a classe de
+        // veículo que o cliente escolheu (só motorista de entregas com esse veículo recebe a chamada) e
+        // DescricaoCarga diz o que vai ser levado. Passageiro (padrão) deixa os dois vazios.
+        public TipoServico TipoServico { get; private set; }
+        public CategoriaEntrega? VeiculoEntrega { get; private set; }
+        public string? DescricaoCarga { get; private set; }
         public TipoConsumo TipoConsumo { get; private set; }
 
         public Guid? PacoteCorridasId { get; private set; }
@@ -85,6 +92,29 @@ namespace TransportesApp.Domain.Entities
             DataDisponivel = Status == StatusCorrida.Solicitada ? DataSolicitacao : null;
 
 
+        }
+
+        // Entrega/mudança: sempre avulsa (paga no Pix/cartão antes de aparecer pros motoristas), categoria
+        // Normal e sem pacote/benefício de plano. A faixa vem da distância, como nas corridas; quem calcula
+        // o preço é a TabelaEntrega.
+        public const int TamanhoMaximoDescricaoCarga = 300;
+
+        public static Corrida CriarEntrega(
+            Guid clienteId, Endereco origem, Endereco destino, double distanciaEstimadaKm, FaixaDistancia faixa,
+            CategoriaEntrega veiculo, string descricaoCarga)
+        {
+            if (string.IsNullOrWhiteSpace(descricaoCarga))
+                throw new ArgumentException("Descreva o que vai ser levado.");
+
+            if (descricaoCarga.Trim().Length > TamanhoMaximoDescricaoCarga)
+                throw new ArgumentException($"A descrição da carga pode ter no máximo {TamanhoMaximoDescricaoCarga} caracteres.");
+
+            var corrida = new Corrida(clienteId, origem, destino, distanciaEstimadaKm, faixa, TipoConsumo.Avulsa, null);
+            corrida.TipoServico = TipoServico.Entrega;
+            corrida.VeiculoEntrega = veiculo;
+            corrida.DescricaoCarga = descricaoCarga.Trim();
+
+            return corrida;
         }
 
         // Chamado por PagamentoService quando o Mercado Pago confirma o pagamento de uma corrida

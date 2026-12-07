@@ -30,6 +30,10 @@ namespace TransportesApp.Infrastructure.Data.Configurations
             builder.Property(c => c.DataSolicitacao)
                 .IsRequired();
 
+            // Descrição da carga de uma entrega/mudança (ver Corrida.CriarEntrega).
+            builder.Property(c => c.DescricaoCarga)
+                .HasMaxLength(300);
+
 
             builder.HasOne<Cliente>()
                 .WithMany()

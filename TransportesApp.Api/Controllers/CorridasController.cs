@@ -61,6 +61,68 @@ namespace TransportesApp.Api.Controllers
             }
         }
 
+        // ---- Entregas e mudanças -------------------------------------------------------------------
+        // Estimativa (rota + preço de cada classe de veículo), pedido pago no cartão/boleto e pedido pago
+        // no Pix. Só avulsa: sem pacote nem benefício de plano. Quem recebe a chamada: motorista de
+        // entregas com o veículo escolhido, a até 5 km (ver DespachoEntregasService).
+        [Authorize(Roles = "Cliente")]
+        [HttpPost("entregas/estimar")]
+        public async Task<IActionResult> EstimarEntrega([FromBody] EstimarCorridaRequest request)
+        {
+            try
+            {
+                return Ok(await _corridaService.EstimarEntregaAsync(request));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { mensagem = ex.Message });
+            }
+        }
+
+        [Authorize(Roles = "Cliente")]
+        [HttpPost("entregas/avulsa")]
+        public async Task<IActionResult> CriarEntregaAvulsa([FromBody] CriarEntregaRequest request)
+        {
+            var usuarioId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? User.FindFirstValue("sub")!);
+
+            var cliente = await _clienteService.ObterPorUsuarioIdAsync(usuarioId);
+
+            if (cliente is null)
+                return BadRequest(new { mensagem = "Cadastre-se como cliente antes de pedir uma entrega." });
+
+            try
+            {
+                return Ok(await _corridaService.IniciarEntregaAsync(request, cliente.Id, cliente.Email));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { mensagem = ex.Message });
+            }
+        }
+
+        [Authorize(Roles = "Cliente")]
+        [HttpPost("entregas/avulsa-pix")]
+        public async Task<IActionResult> CriarEntregaAvulsaPix([FromBody] CriarEntregaRequest request)
+        {
+            var usuarioId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? User.FindFirstValue("sub")!);
+
+            var cliente = await _clienteService.ObterPorUsuarioIdAsync(usuarioId);
+
+            if (cliente is null)
+                return BadRequest(new { mensagem = "Cadastre-se como cliente antes de pedir uma entrega." });
+
+            try
+            {
+                return Ok(await _corridaService.IniciarEntregaPixAsync(request, cliente.Id, cliente.Email, cliente.Cpf));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { mensagem = ex.Message });
+            }
+        }
+
         // Só pra corrida por Pacote ou BeneficioPlano (já pagos/liberados antes) — corrida avulsa usa
         // POST /Corridas/avulsa, que abre um pagamento no Mercado Pago em vez de criar na hora.
         [Authorize(Roles = "Cliente")]

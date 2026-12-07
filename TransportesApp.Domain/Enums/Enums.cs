@@ -42,6 +42,39 @@ namespace TransportesApp.Domain.Enums
         Moto
     }
 
+    // O que o motorista faz na plataforma: só transporte de pessoas (Corridas — valor 0, o que todo
+    // motorista já cadastrado era antes das entregas existirem), só Entregas/mudanças, ou Ambos. Quem faz
+    // Corridas (sozinho ou com Ambos) segue as regras do transporte por aplicativo (veículo com até
+    // Motorista.IdadeMaximaVeiculoAnos); quem só faz Entregas pode ter qualquer modelo e ano.
+    public enum ModalidadeMotorista
+    {
+        Corridas,
+        Entregas,
+        Ambos
+    }
+
+    // Corrida de passageiro (padrão, valor 0 — tudo que existia antes) ou entrega/mudança de carga (ver
+    // Corrida.CriarEntrega). Entrega usa o mesmo fluxo da corrida (pagamento, aceite, código de
+    // confirmação, finalização, chat, avaliação), só com outra tabela de preços e outro filtro de quem
+    // pode aceitar.
+    public enum TipoServico
+    {
+        Passageiro,
+        Entrega
+    }
+
+    // Veículo usado numa entrega/mudança, do menor pro maior — o pedido do cliente escolhe uma dessas
+    // classes e só motorista de entregas com exatamente esse veículo recebe a chamada (ver
+    // Motorista.VeiculoEntrega e TabelaEntrega pros preços).
+    public enum CategoriaEntrega
+    {
+        Moto,
+        CarroPequeno,
+        Furgao,
+        Caminhao34,
+        CaminhaoTruck
+    }
+
     public enum StatusCorrida
     {
 

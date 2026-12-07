@@ -40,6 +40,15 @@ namespace TransportesApp.Domain.Entities
         public string? FotoCnhUrl { get; private set; }
         public DateTime? RegrasMotoAceitasEm { get; private set; }
 
+        // O que o motorista faz (corridas, entregas ou os dois) e, quando faz entregas, com qual veículo
+        // (ver CategoriaEntrega). Motorista cadastrado antes das entregas existirem é Corridas, sem
+        // veículo de entrega (valor 0 do enum e null) — nada muda pra ele.
+        public ModalidadeMotorista Modalidade { get; private set; }
+        public CategoriaEntrega? VeiculoEntrega { get; private set; }
+
+        public bool AtendeCorridas => Modalidade != ModalidadeMotorista.Entregas;
+        public bool AtendeEntregas => Modalidade != ModalidadeMotorista.Corridas && VeiculoEntrega is not null;
+
         public bool FotosBasicasEnviadas => FotoSelfieUrl is not null && FotoVeiculoUrl is not null && FotoPlacaUrl is not null;
 
         // Cadastro sem nada pendente: as 3 fotos de verificação e, pra moto, também a declaração
@@ -82,7 +91,8 @@ namespace TransportesApp.Domain.Entities
 
 
 
-        public Motorista(Guid usuarioId, string nome, string cnh, string cpf, string telefone, string placaVeiculo, string modeloVeiculo, Endereco endereco, int anoVeiculo, TipoVeiculo tipoVeiculo = TipoVeiculo.Carro, bool cnhCategoriaAEar = false)
+        public Motorista(Guid usuarioId, string nome, string cnh, string cpf, string telefone, string placaVeiculo, string modeloVeiculo, Endereco endereco, int anoVeiculo, TipoVeiculo tipoVeiculo = TipoVeiculo.Carro, bool cnhCategoriaAEar = false,
+            ModalidadeMotorista modalidade = ModalidadeMotorista.Corridas, CategoriaEntrega? veiculoEntrega = null)
         {
 
             if (string.IsNullOrWhiteSpace(nome))
@@ -100,14 +110,24 @@ namespace TransportesApp.Domain.Entities
             if (endereco is null)
                 throw new ArgumentException("Endereço é obrigatório.");
 
+            // Quem só faz entregas escolhe a classe do veículo (moto, carro, furgão, caminhão...) e o tipo
+            // (carro/moto) dele é derivado disso; quem faz entregas e corridas ao mesmo tempo precisa de
+            // um carro ou uma moto, que serve pros dois (ver ValidarModalidade).
+            if (modalidade == ModalidadeMotorista.Entregas && veiculoEntrega is not null)
+                tipoVeiculo = veiculoEntrega == CategoriaEntrega.Moto ? TipoVeiculo.Moto : TipoVeiculo.Carro;
+
+            ValidarModalidade(modalidade, veiculoEntrega, tipoVeiculo);
+
             if (tipoVeiculo == TipoVeiculo.Moto && !cnhCategoriaAEar)
                 throw new ArgumentException("Pra dirigir moto, sua CNH precisa ser categoria A com a observação EAR (exerce atividade remunerada).");
 
             if (anoVeiculo > DateTime.UtcNow.Year)
                 throw new ArgumentException("Ano de fabricação do veículo não pode ser no futuro.");
 
-            if (DateTime.UtcNow.Year - anoVeiculo > IdadeMaximaVeiculoAnos)
-                throw new ArgumentException($"O veículo precisa ter no máximo {IdadeMaximaVeiculoAnos} anos de fabricação.");
+            // Regra de idade do transporte por aplicativo — só vale pra quem faz corridas. Quem só faz
+            // entregas pode ter qualquer modelo e ano (carro ou caminhão).
+            if (modalidade != ModalidadeMotorista.Entregas && DateTime.UtcNow.Year - anoVeiculo > IdadeMaximaVeiculoAnos)
+                throw new ArgumentException($"Pra fazer corridas de passageiros, o veículo precisa ter no máximo {IdadeMaximaVeiculoAnos} anos de fabricação.");
 
             Id = Guid.NewGuid();
             UsuarioId = usuarioId;
@@ -125,6 +145,42 @@ namespace TransportesApp.Domain.Entities
             AnoVeiculo = anoVeiculo;
             TipoVeiculo = tipoVeiculo;
             CnhCategoriaAEar = cnhCategoriaAEar;
+            Modalidade = modalidade;
+            VeiculoEntrega = modalidade == ModalidadeMotorista.Corridas ? null : veiculoEntrega;
+        }
+
+        // Regras de combinação modalidade × veículo: entregas exigem escolher o veículo de entrega, e
+        // "ambos" só vale pra carro ou moto (caminhão e furgão não fazem corrida de passageiro), com o
+        // veículo de entrega batendo com o de corrida (carro → carro pequeno, moto → moto).
+        public static void ValidarModalidade(ModalidadeMotorista modalidade, CategoriaEntrega? veiculoEntrega, TipoVeiculo tipoVeiculo)
+        {
+            if (modalidade == ModalidadeMotorista.Corridas)
+                return;
+
+            if (veiculoEntrega is null)
+                throw new ArgumentException("Escolha o veículo que você usa nas entregas.");
+
+            if (modalidade != ModalidadeMotorista.Ambos)
+                return;
+
+            var combina = (tipoVeiculo == TipoVeiculo.Moto && veiculoEntrega == CategoriaEntrega.Moto)
+                || (tipoVeiculo == TipoVeiculo.Carro && veiculoEntrega == CategoriaEntrega.CarroPequeno);
+
+            if (!combina)
+                throw new ArgumentException("Pra fazer corridas e entregas juntos, o veículo precisa ser um carro ou uma moto.");
+        }
+
+        // Troca de modalidade pelo Admin (ver AdminMotoristasPage) — mesma validação do cadastro, sem
+        // conferir idade do veículo (o Admin pode estar só corrigindo o que o motorista escolheu).
+        public void DefinirModalidade(ModalidadeMotorista modalidade, CategoriaEntrega? veiculoEntrega)
+        {
+            if (modalidade == ModalidadeMotorista.Entregas && veiculoEntrega is not null)
+                TipoVeiculo = veiculoEntrega == CategoriaEntrega.Moto ? TipoVeiculo.Moto : TipoVeiculo.Carro;
+
+            ValidarModalidade(modalidade, veiculoEntrega, TipoVeiculo);
+
+            Modalidade = modalidade;
+            VeiculoEntrega = modalidade == ModalidadeMotorista.Corridas ? null : veiculoEntrega;
         }
 
         // Correção feita pelo Admin (ex: motorista que se cadastrou como carro mas dirige moto) —
@@ -283,7 +339,7 @@ namespace TransportesApp.Domain.Entities
         }
 
         // Categoria Executivo é só de carro e exige veículo com até 3 anos de fabricação (contando a partir do ano atual).
-        public bool VeiculoElegivelParaExecutivo() => TipoVeiculo == TipoVeiculo.Carro && AnoVeiculo is not null && DateTime.UtcNow.Year - AnoVeiculo.Value <= 3;
+        public bool VeiculoElegivelParaExecutivo() => AtendeCorridas && TipoVeiculo == TipoVeiculo.Carro && AnoVeiculo is not null && DateTime.UtcNow.Year - AnoVeiculo.Value <= 3;
 
         // Chamado pelo AvaliacaoService depois de qualquer avaliação nova de um cliente sobre esse
         // motorista — sempre a média recalculada de TODAS as avaliações recebidas, nunca incrementada.

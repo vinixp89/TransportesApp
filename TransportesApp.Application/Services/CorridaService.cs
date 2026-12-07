@@ -184,6 +184,72 @@ namespace TransportesApp.Application.Services
             return new IniciarCorridaAvulsaPixResponse(corrida.Id, pix.PagamentoGatewayId, pix.QrCodeCopiaCola, pix.QrCodeBase64);
         }
 
+        // ---- Entregas e mudanças -------------------------------------------------------------------
+        // Mesmo fluxo da corrida avulsa (pagamento antes de aparecer pros motoristas), com preço da
+        // TabelaEntrega e a carga descrita pelo cliente. Só pagamento avulso: sem pacote nem benefício
+        // de plano. Corrida.CriarEntrega lança ArgumentException (descrição vazia/grande) — vira
+        // InvalidOperationException aqui pra o controller responder 400 igual aos outros erros.
+        public async Task<EstimarEntregaResponse> EstimarEntregaAsync(EstimarCorridaRequest request)
+        {
+            var rota = await CalcularRotaAsync(request.Origem, request.Destino);
+
+            var precos = TabelaEntrega.ListarVeiculos()
+                .Select(v => new PrecoEntregaResponse(v, TabelaEntrega.ObterNome(v), TabelaEntrega.ObterPreco(v, rota.Faixa.Cor)))
+                .ToList();
+
+            return new EstimarEntregaResponse(
+                MapearEnderecoResponse(rota.Origem),
+                MapearEnderecoResponse(rota.Destino),
+                rota.DistanciaKm,
+                rota.DuracaoMinutos,
+                rota.Faixa.Cor,
+                precos,
+                rota.Avisos.Count > 0 ? rota.Avisos : null);
+        }
+
+        private async Task<(Corrida Corrida, decimal Preco, string Descricao)> CriarEntregaAvulsaAsync(CriarEntregaRequest request, Guid clienteId)
+        {
+            var rota = await CalcularRotaAsync(request.Origem, request.Destino);
+            var preco = TabelaEntrega.ObterPreco(request.Veiculo, rota.Faixa.Cor);
+
+            Corrida corrida;
+            try
+            {
+                corrida = Corrida.CriarEntrega(
+                    clienteId, rota.Origem, rota.Destino, rota.DistanciaKm, rota.Faixa, request.Veiculo, request.DescricaoCarga);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new InvalidOperationException(ex.Message);
+            }
+
+            await _corridaRepository.AdicionarAsync(corrida);
+
+            var descricao = $"Entrega ({TabelaEntrega.ObterNome(request.Veiculo)}) — faixa {rota.Faixa.Cor}";
+            return (corrida, preco, descricao);
+        }
+
+        public async Task<IniciarCorridaAvulsaResponse> IniciarEntregaAsync(CriarEntregaRequest request, Guid clienteId, string emailCliente)
+        {
+            var (corrida, preco, descricao) = await CriarEntregaAvulsaAsync(request, clienteId);
+
+            var pagamento = await _pagamentoService.IniciarPagamentoAsync(
+                clienteId, TipoReferenciaPagamento.Corrida, corrida.Id, preco, descricao, emailCliente);
+
+            return new IniciarCorridaAvulsaResponse(corrida.Id, pagamento.CheckoutUrl);
+        }
+
+        public async Task<IniciarCorridaAvulsaPixResponse> IniciarEntregaPixAsync(
+            CriarEntregaRequest request, Guid clienteId, string emailCliente, string cpfCliente)
+        {
+            var (corrida, preco, descricao) = await CriarEntregaAvulsaAsync(request, clienteId);
+
+            var pix = await _pagamentoService.IniciarPagamentoPixAsync(
+                clienteId, TipoReferenciaPagamento.Corrida, corrida.Id, preco, descricao, emailCliente, cpfCliente);
+
+            return new IniciarCorridaAvulsaPixResponse(corrida.Id, pix.PagamentoGatewayId, pix.QrCodeCopiaCola, pix.QrCodeBase64);
+        }
+
         // Valida que o cliente pode mesmo usar a corrida grátis do plano: precisa ter assinatura ativa,
         // o plano precisa ter esse benefício, a corrida solicitada precisa ser exatamente da cor que o
         // plano libera de graça, e o benefício precisa estar disponível (já fez 1 corrida paga no mês e
@@ -364,7 +430,9 @@ namespace TransportesApp.Application.Services
                     response.TipoConsumo,
                     response.Status,
                     response.DataSolicitacao,
-                    response.TipoVeiculo
+                    response.TipoVeiculo,
+                    response.TipoServico,
+                    response.VeiculoEntrega
                 );
             });
         }
@@ -427,8 +495,15 @@ namespace TransportesApp.Application.Services
 
             return corridas
                 .Where(c => c.Status == StatusCorrida.Solicitada)
-                .Where(c => c.TipoVeiculo == tipoVeiculoMotorista)
-                .Where(c => c.Categoria != CategoriaCorrida.Executivo || elegivelParaExecutivo)
+                .Where(c => c.TipoServico == TipoServico.Entrega
+                    // Entrega: só motorista que faz entregas e com exatamente o veículo pedido — quem só
+                    // faz transporte de pessoas nem vê a chamada.
+                    ? motorista.AtendeEntregas && motorista.VeiculoEntrega == c.VeiculoEntrega
+                    // Corrida de passageiro: quem só faz entregas não vê, e o tipo de veículo e o
+                    // Executivo seguem as regras de antes.
+                    : motorista.AtendeCorridas
+                        && c.TipoVeiculo == tipoVeiculoMotorista
+                        && (c.Categoria != CategoriaCorrida.Executivo || elegivelParaExecutivo))
                 .OrderByDescending(c => c.DataSolicitacao)
                 .Select(c => MapearParaResponse(c));
         }
@@ -462,10 +537,22 @@ namespace TransportesApp.Application.Services
                     "Pra aceitar corridas você precisa enviar as fotos de verificação (selfie, veículo e placa). " +
                     "Abra o app, complete o cadastro e atualize o app se não aparecer a tela de envio.");
 
-            if (corrida.TipoVeiculo != motorista.TipoVeiculo)
-                throw new InvalidOperationException(corrida.TipoVeiculo == TipoVeiculo.Moto
-                    ? "Essa corrida é de moto — só motoristas de moto podem aceitar."
-                    : "Essa corrida é de carro — só motoristas de carro podem aceitar.");
+            if (corrida.TipoServico == TipoServico.Entrega)
+            {
+                if (!motorista.AtendeEntregas || motorista.VeiculoEntrega != corrida.VeiculoEntrega)
+                    throw new InvalidOperationException(
+                        $"Essa é uma entrega de {TabelaEntrega.ObterNome(corrida.VeiculoEntrega ?? CategoriaEntrega.CarroPequeno).ToLowerInvariant()} — só motoristas de entregas com esse veículo podem aceitar.");
+            }
+            else
+            {
+                if (!motorista.AtendeCorridas)
+                    throw new InvalidOperationException("Você está cadastrado só pra entregas — essa é uma corrida de passageiro.");
+
+                if (corrida.TipoVeiculo != motorista.TipoVeiculo)
+                    throw new InvalidOperationException(corrida.TipoVeiculo == TipoVeiculo.Moto
+                        ? "Essa corrida é de moto — só motoristas de moto podem aceitar."
+                        : "Essa corrida é de carro — só motoristas de carro podem aceitar.");
+            }
 
             if (corrida.Categoria == CategoriaCorrida.Executivo && !await _assinaturaMotoristaExecutivoService.EstaElegivelAsync(motoristaId))
                 throw new InvalidOperationException("Essa corrida é da categoria Executivo — só motoristas com assinatura Executivo ativa e veículo elegível (até 3 anos) podem aceitar.");
@@ -550,10 +637,11 @@ namespace TransportesApp.Application.Services
                 // (85% do valor de referência da faixa), independente de a corrida ter sido paga pelo
                 // cliente, consumida de um pacote ou de uma corrida promocional/grátis: quem dirigiu
                 // recebe normalmente, o custo de uma corrida grátis é da empresa, não do motorista.
-                var valorReferenciaFinal = FaixaDistancia.ObterPorCor(corrida.FaixaContratada).ObterPreco(corrida.Categoria, corrida.TipoVeiculo);
+                var valorReferenciaFinal = ObterValorReferencia(corrida);
                 var valorMotoristaFinal = Math.Round(valorReferenciaFinal * (corrida.PercentualMotorista ?? PercentualMotorista), 2);
                 await _carteiraMotoristaService.CreditarPorCorridaAsync(
-                    corrida.MotoristaId.Value, valorMotoristaFinal, $"Corrida finalizada ({corrida.FaixaContratada})");
+                    corrida.MotoristaId.Value, valorMotoristaFinal,
+                    $"{(corrida.TipoServico == TipoServico.Entrega ? "Entrega" : "Corrida")} finalizada ({corrida.FaixaContratada})");
 
                 // Bônus de boas-vindas (ver BonusMotoristaService) — a corrida já foi finalizada e o
                 // repasse creditado, então uma falha aqui só é logada, nunca desfaz nem trava a finalização.
@@ -695,12 +783,22 @@ namespace TransportesApp.Application.Services
         // ou por período, é aqui que essa regra passa a olhar pra algum dado em vez de uma constante.
         public const decimal PercentualMotorista = 0.85m;
 
+        // Preço de tabela da corrida: tabela de entregas (por classe de veículo) ou a de passageiros
+        // (por categoria e tipo de veículo) — derivado na hora, nunca gravado.
+        private static decimal ObterValorReferencia(Corrida corrida)
+        {
+            if (corrida.TipoServico == TipoServico.Entrega && corrida.VeiculoEntrega is not null)
+                return TabelaEntrega.ObterPreco(corrida.VeiculoEntrega.Value, corrida.FaixaContratada);
+
+            return FaixaDistancia.ObterPorCor(corrida.FaixaContratada).ObterPreco(corrida.Categoria, corrida.TipoVeiculo);
+        }
+
         private static CorridaResponse MapearParaResponse(Corrida corrida, IReadOnlyList<string>? avisosEndereco = null)
         {
             // ValorReferencia não é gravado na corrida — é derivado da faixa contratada (e da categoria)
             // na hora de responder, pra sempre refletir a tabela de preços atual em vez de um valor que
             // poderia ficar desatualizado.
-            var valorReferencia = FaixaDistancia.ObterPorCor(corrida.FaixaContratada).ObterPreco(corrida.Categoria, corrida.TipoVeiculo);
+            var valorReferencia = ObterValorReferencia(corrida);
             var valorMotorista = Math.Round(valorReferencia * corrida.ObterPercentualMotorista(DateTime.UtcNow), 2);
 
             return new CorridaResponse(
@@ -719,7 +817,10 @@ namespace TransportesApp.Application.Services
                 corrida.Status,
                 corrida.DataSolicitacao,
                 avisosEndereco,
-                corrida.TipoVeiculo
+                corrida.TipoVeiculo,
+                corrida.TipoServico,
+                corrida.VeiculoEntrega,
+                corrida.DescricaoCarga
             );
         }
 

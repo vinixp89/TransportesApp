@@ -76,7 +76,11 @@ namespace TransportesApp.Application.DTOs
             // Só é preenchido na criação da corrida, quando o Google não teve certeza total de algum
             // endereço informado (correspondência parcial). Fica null nas demais consultas.
             IReadOnlyList<string>? AvisosEndereco = null,
-            TipoVeiculo TipoVeiculo = TipoVeiculo.Carro
+            TipoVeiculo TipoVeiculo = TipoVeiculo.Carro,
+            // Entrega/mudança (ver Corrida.CriarEntrega) — Passageiro e vazios nas corridas comuns.
+            TipoServico TipoServico = TipoServico.Passageiro,
+            CategoriaEntrega? VeiculoEntrega = null,
+            string? DescricaoCarga = null
         );
 
     // Versão do CorridaResponse pro painel de Admin: troca os IDs de cliente/motorista (que sozinhos
@@ -100,7 +104,9 @@ namespace TransportesApp.Application.DTOs
             TipoConsumo TipoConsumo,
             StatusCorrida Status,
             DateTime DataSolicitacao,
-            TipoVeiculo TipoVeiculo = TipoVeiculo.Carro
+            TipoVeiculo TipoVeiculo = TipoVeiculo.Carro,
+            TipoServico TipoServico = TipoServico.Passageiro,
+            CategoriaEntrega? VeiculoEntrega = null
         );
 
     // Localização atual do motorista atribuído à corrida — consultada pelo cliente pra acompanhar
@@ -137,5 +143,28 @@ namespace TransportesApp.Application.DTOs
             IReadOnlyList<string>? AvisosEndereco,
             // Preço da mesma viagem de moto — null quando passa de 40km (moto não atende).
             decimal? ValorReferenciaMoto = null
+        );
+
+    // Pedido de entrega/mudança (POST /Corridas/entregas/avulsa e /avulsa-pix): o cliente escolhe a
+    // classe do veículo e descreve a carga; origem/destino e faixa funcionam como numa corrida.
+    public record CriarEntregaRequest(
+        EnderecoRequest Origem,
+        EnderecoRequest Destino,
+        CategoriaEntrega Veiculo,
+        string DescricaoCarga);
+
+    public record PrecoEntregaResponse(CategoriaEntrega Veiculo, string Nome, decimal Valor);
+
+    // Resposta de POST /Corridas/entregas/estimar: a rota calculada e o preço fixo de cada classe de
+    // veículo nessa distância, pro app mostrar as opções antes do cliente escolher e pagar.
+    public record EstimarEntregaResponse
+        (
+            EnderecoResponse Origem,
+            EnderecoResponse Destino,
+            double DistanciaEstimadaKm,
+            double? DuracaoEstimadaMinutos,
+            CorFaixa Faixa,
+            IReadOnlyList<PrecoEntregaResponse> Precos,
+            IReadOnlyList<string>? AvisosEndereco
         );
 }

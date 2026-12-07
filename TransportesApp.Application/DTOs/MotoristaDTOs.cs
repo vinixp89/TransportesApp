@@ -21,7 +21,11 @@ namespace TransportesApp.Application.DTOs
         // Ausente (app antigo) = Carro.
         TipoVeiculo TipoVeiculo = TipoVeiculo.Carro,
         // Declaração de CNH categoria A com EAR — obrigatória pra moto (ver Motorista).
-        bool CnhCategoriaAEar = false
+        bool CnhCategoriaAEar = false,
+        // O que o motorista faz: corridas (padrão, app antigo), entregas ou os dois — e o veículo
+        // que usa nas entregas (obrigatório quando faz entregas). Ver Motorista.ValidarModalidade.
+        ModalidadeMotorista Modalidade = ModalidadeMotorista.Corridas,
+        CategoriaEntrega? VeiculoEntrega = null
     );
 
     // Declaração de CNH A/EAR + aceite das regras da moto (POST /Motoristas/regras-moto) — as duas
@@ -59,7 +63,9 @@ namespace TransportesApp.Application.DTOs
         bool RegrasMotoAceitas = false,
         // Sem nenhuma pendência de fotos/documentos (ver Motorista.CadastroCompleto) — o app trava
         // na tela de pendências enquanto for false.
-        bool CadastroCompleto = true
+        bool CadastroCompleto = true,
+        ModalidadeMotorista Modalidade = ModalidadeMotorista.Corridas,
+        CategoriaEntrega? VeiculoEntrega = null
     );
 
     // Edição manual pelo Admin (ver AdminMotoristasPage) — mesmos campos de CriarMotoristaRequest,
@@ -83,7 +89,10 @@ namespace TransportesApp.Application.DTOs
         double? Longitude = null,
         // null = não mexe (o formulário antigo do Admin não manda esse campo). Serve pra corrigir
         // quem se cadastrou como carro mas dirige moto, ou o contrário.
-        TipoVeiculo? TipoVeiculo = null
+        TipoVeiculo? TipoVeiculo = null,
+        // null = não mexe. Modalidade (corridas/entregas/ambos) e veículo de entrega do motorista.
+        ModalidadeMotorista? Modalidade = null,
+        CategoriaEntrega? VeiculoEntrega = null
     );
 
     // Dias null = suspensão por tempo indeterminado ("definitivamente"); com valor, a conta volta a

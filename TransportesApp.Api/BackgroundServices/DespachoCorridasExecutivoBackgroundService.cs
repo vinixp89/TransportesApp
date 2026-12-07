@@ -36,6 +36,19 @@ namespace TransportesApp.Api.BackgroundServices
                 {
                     _logger.LogError(ex, "Falha ao rodar o despacho das corridas Executivo.");
                 }
+
+                // Despacho das entregas/mudanças (ver DespachoEntregasService) — separado do de cima pra
+                // uma falha num não derrubar o outro.
+                try
+                {
+                    using var scopeEntregas = _scopeFactory.CreateScope();
+                    var despachoEntregas = scopeEntregas.ServiceProvider.GetRequiredService<DespachoEntregasService>();
+                    await despachoEntregas.ProcessarAsync();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Falha ao rodar o despacho das entregas.");
+                }
             } while (await timer.WaitForNextTickAsync(stoppingToken));
         }
     }

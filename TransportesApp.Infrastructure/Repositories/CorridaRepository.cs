@@ -43,6 +43,13 @@ namespace TransportesApp.Infrastructure.Repositories
                 .ToListAsync();
         }
 
+        public async Task<IEnumerable<Corrida>> ListarSolicitadasPorServicoAsync(TipoServico tipoServico)
+        {
+            return await _context.Corridas
+                .Where(c => c.Status == StatusCorrida.Solicitada && c.TipoServico == tipoServico)
+                .ToListAsync();
+        }
+
         public async Task<IEnumerable<Corrida>> ListarPorMotoristaIdAsync(Guid motoristaId)
         {
             return await _context.Corridas

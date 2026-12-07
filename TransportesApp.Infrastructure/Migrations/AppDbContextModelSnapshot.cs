@@ -479,6 +479,10 @@ namespace TransportesApp.Infrastructure.Migrations
                     b.Property<DateTime>("DataSolicitacao")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DescricaoCarga")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.Property<double>("DistanciaEstimadaKm")
                         .HasColumnType("double precision");
 
@@ -503,11 +507,17 @@ namespace TransportesApp.Infrastructure.Migrations
                     b.Property<int>("TipoConsumo")
                         .HasColumnType("integer");
 
+                    b.Property<int>("TipoServico")
+                        .HasColumnType("integer");
+
                     b.Property<int>("TipoVeiculo")
                         .HasColumnType("integer");
 
                     b.Property<decimal?>("ValorExcedente")
                         .HasColumnType("numeric");
+
+                    b.Property<int?>("VeiculoEntrega")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -633,6 +643,9 @@ namespace TransportesApp.Infrastructure.Migrations
                     b.Property<double?>("LongitudeAtual")
                         .HasColumnType("double precision");
 
+                    b.Property<int>("Modalidade")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ModeloVeiculo")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -677,6 +690,9 @@ namespace TransportesApp.Infrastructure.Migrations
 
                     b.Property<Guid>("UsuarioId")
                         .HasColumnType("uuid");
+
+                    b.Property<int?>("VeiculoEntrega")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 

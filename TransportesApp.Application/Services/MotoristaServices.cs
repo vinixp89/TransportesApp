@@ -39,7 +39,9 @@ namespace TransportesApp.Application.Services
                 endereco: endereco,
                 anoVeiculo: request.AnoVeiculo,
                 tipoVeiculo: request.TipoVeiculo,
-                cnhCategoriaAEar: request.CnhCategoriaAEar
+                cnhCategoriaAEar: request.CnhCategoriaAEar,
+                modalidade: request.Modalidade,
+                veiculoEntrega: request.VeiculoEntrega
             );
 
             await _motoristaRepository.AdicionarAsync(motorista);
@@ -171,6 +173,9 @@ namespace TransportesApp.Application.Services
 
             if (request.TipoVeiculo is not null)
                 motorista.DefinirTipoVeiculo(request.TipoVeiculo.Value);
+
+            if (request.Modalidade is not null)
+                motorista.DefinirModalidade(request.Modalidade.Value, request.VeiculoEntrega ?? motorista.VeiculoEntrega);
 
             await _motoristaRepository.AtualizarAsync(motorista);
 
@@ -444,7 +449,9 @@ namespace TransportesApp.Application.Services
                 motorista.FotoCnhUrl is not null,
                 motorista.CnhCategoriaAEar,
                 motorista.RegrasMotoAceitasEm is not null,
-                motorista.CadastroCompleto
+                motorista.CadastroCompleto,
+                motorista.Modalidade,
+                motorista.VeiculoEntrega
             );
         }
     }
