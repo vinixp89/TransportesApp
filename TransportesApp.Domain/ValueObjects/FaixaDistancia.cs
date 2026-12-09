@@ -71,15 +71,16 @@ namespace TransportesApp.Domain.ValueObjects
             // KmMinimo do Azul é 0 (não 1) de propósito: cobre corridas bem curtas (< 1km) que a
             // tabela não previa explicitamente, evitando um buraco sem faixa nenhuma.
             //
-            // Colunas: carro Normal, carro Executivo, moto. A moto passou a custar o que o carro Normal
-            // custava antes do reajuste de novembro/2026 (que subiu o carro em todas as faixas).
+            // Tabela de dezembro/2026: carro Normal ≈ R$ 2,00 por km no fim de cada faixa (preço fixo
+            // por faixa; o Azul fica em R$ 10,90 como tarifa mínima), Executivo ≈ R$ 3,00/km e moto
+            // ≈ 80% do carro Normal. Colunas: carro Normal, carro Executivo, moto.
             new FaixaDistancia(CorFaixa.Azul,     0,    5,   10.90m,  17.90m,   8.90m),
-            new FaixaDistancia(CorFaixa.Amarela,  5.1, 10,   16.90m,  28.90m,  14.90m),
-            new FaixaDistancia(CorFaixa.Laranja, 10.1, 15,   25.90m,  43.90m,  22.90m),
-            new FaixaDistancia(CorFaixa.Vermelha,15.1, 20,   34.90m,  54.90m,  29.90m),
-            new FaixaDistancia(CorFaixa.Rosa,    20.1, 30,   57.90m,  91.90m,  49.90m),
-            new FaixaDistancia(CorFaixa.Verde,   30.1, 40,   74.90m, 120.90m,  64.90m),
-            new FaixaDistancia(CorFaixa.Roxa,    40.1, 50,   91.90m, 149.90m,  null)
+            new FaixaDistancia(CorFaixa.Amarela,  5.1, 10,   19.90m,  29.90m,  15.90m),
+            new FaixaDistancia(CorFaixa.Laranja, 10.1, 15,   29.90m,  44.90m,  23.90m),
+            new FaixaDistancia(CorFaixa.Vermelha,15.1, 20,   39.90m,  59.90m,  31.90m),
+            new FaixaDistancia(CorFaixa.Rosa,    20.1, 30,   59.90m,  91.90m,  49.90m),
+            new FaixaDistancia(CorFaixa.Verde,   30.1, 40,   79.90m, 120.90m,  64.90m),
+            new FaixaDistancia(CorFaixa.Roxa,    40.1, 50,   99.90m, 149.90m,  null)
         };
         public static FaixaDistancia ClassificarPorDistancia(double km, TipoVeiculo tipoVeiculo = TipoVeiculo.Carro)
         {
