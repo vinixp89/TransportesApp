@@ -184,6 +184,7 @@ namespace TransportesApp.Api
                 options.User.RequireUniqueEmail = true;
             })
 .AddEntityFrameworkStores<AppDbContext>()
+.AddErrorDescriber<PortugueseIdentityErrorDescriber>()
 .AddDefaultTokenProviders();
 
             var jwtKey = builder.Configuration["Jwt:Key"];
