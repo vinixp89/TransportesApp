@@ -40,64 +40,145 @@ namespace TransportesApp.Api.Controllers
             return Ok(new { carteiraMotoristaLiberada, clienteVersaoAtual, motoristaVersaoAtual });
         }
 
-        // Texto dos termos de uso/contrato exibido na tela de aceite do cadastro (Cliente e
-        // Motorista). RASCUNHO GENÉRICO — ainda NÃO revisado por advogado, não usar como termo
-        // definitivo em produção sem essa revisão. "versao" existe pra permitir, no futuro, detectar
-        // quando o texto mudou e pedir um novo aceite de quem já aceitou uma versão anterior (ainda
-        // não implementado — Cliente/Motorista só guardam TermosAceitos/DataAceiteTermos, sem qual
-        // versão foi aceita).
+        // Texto dos termos de uso/contrato exibido na tela de aceite do cadastro. Cada app pede o seu
+        // perfil (?perfil=cliente ou ?perfil=motorista); sem o parâmetro (apps antigos já publicados)
+        // devolve um texto único com as regras dos dois lados. "versao" existe pra permitir, no
+        // futuro, detectar quando o texto mudou e pedir um novo aceite (ainda não implementado —
+        // Cliente/Motorista só guardam TermosAceitos/DataAceiteTermos, sem qual versão foi aceita).
+        // Recomenda-se revisão por advogado antes de tratar como definitivo.
         [AllowAnonymous]
         [HttpGet("termos")]
-        public IActionResult Termos()
+        public IActionResult Termos([FromQuery] string? perfil = null)
         {
-            return Ok(new { versao = "rascunho-1", texto = TextoTermos });
+            var p = perfil?.Trim().ToLowerInvariant();
+
+            var secoes = new List<(string Titulo, string Corpo)>();
+            secoes.Add(("SOBRE A PLATAFORMA", SecaoSobre));
+            secoes.Add(("CADASTRO E CONTA", SecaoCadastro));
+
+            if (p != "motorista")
+            {
+                secoes.Add(("PEDIDOS, PREÇOS E PAGAMENTO (CLIENTE)", SecaoClientePedidos));
+                secoes.Add(("CANCELAMENTO E REEMBOLSO (CLIENTE)", SecaoClienteCancelamento));
+                secoes.Add(("ENTREGAS E MUDANÇAS (CLIENTE)", SecaoClienteEntregas));
+                secoes.Add(("CONDUTA DO CLIENTE", SecaoClienteConduta));
+            }
+
+            if (p != "cliente")
+            {
+                secoes.Add(("REQUISITOS PARA SER MOTORISTA", SecaoMotoristaRequisitos));
+                secoes.Add(("MODALIDADES E CHAMADAS (MOTORISTA)", SecaoMotoristaModalidades));
+                secoes.Add(("NATUREZA DA RELAÇÃO (MOTORISTA)", SecaoMotoristaRelacao));
+                secoes.Add(("REPASSE, CARTEIRA E SAQUES (MOTORISTA)", SecaoMotoristaRepasse));
+                secoes.Add(("CONDUTA E SEGURANÇA DO MOTORISTA", SecaoMotoristaConduta));
+            }
+
+            secoes.Add(("LOCALIZAÇÃO, DADOS E PRIVACIDADE", SecaoPrivacidade));
+            secoes.Add(("SUSPENSÃO, EXCLUSÃO E ENCERRAMENTO", SecaoEncerramento));
+            secoes.Add(("ALTERAÇÕES E SUPORTE", SecaoAlteracoes));
+
+            var titulo = p switch
+            {
+                "cliente" => "TERMOS DE USO — CLIENTE — VAI NA BOA",
+                "motorista" => "TERMOS DE USO E CONTRATO DE PARCERIA — MOTORISTA — VAI NA BOA",
+                _ => "TERMOS DE USO E CONTRATO DE PRESTAÇÃO DE SERVIÇOS — VAI NA BOA"
+            };
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine(titulo);
+            for (var i = 0; i < secoes.Count; i++)
+            {
+                sb.AppendLine();
+                sb.AppendLine($"{i + 1}. {secoes[i].Titulo}");
+                sb.AppendLine(secoes[i].Corpo.Trim());
+            }
+            sb.AppendLine();
+            sb.AppendLine("Ao aceitar, você declara que leu e concorda com as condições acima.");
+
+            return Ok(new { versao = "2026-12", texto = sb.ToString() });
         }
 
-        private const string TextoTermos = """
-            TERMOS DE USO E CONTRATO DE PRESTAÇÃO DE SERVIÇOS — VAI NA BOA (RASCUNHO)
+        private const string SecaoSobre = """
+            O Vai na Boa é uma plataforma de tecnologia que conecta clientes a motoristas parceiros independentes para corridas de passageiros (categorias Normal, Executivo e Moto) e para entregas e mudanças (moto, carro, furgão, caminhão 3/4 e caminhão truck).
+            O Vai na Boa não é empresa de transporte e não executa o serviço: atua como intermediário tecnológico, cuidando do pedido, do pagamento e da comunicação entre cliente e motorista.
+            """;
 
-            Este é um texto provisório, gerado automaticamente como ponto de partida, e AINDA NÃO
-            passou por revisão jurídica. Não deve ser considerado válido como termo definitivo até
-            que um advogado o revise e aprove.
+        private const string SecaoCadastro = """
+            - Você declara ser maior de 18 anos e que os dados, documentos e fotos enviados são verdadeiros, completos e atualizados.
+            - A conta é pessoal e intransferível. Você é responsável pela guarda da sua senha e por tudo que for feito com a sua conta.
+            - Podemos exigir a confirmação do telefone por SMS, selfie e outras verificações de segurança antes de liberar o uso do aplicativo.
+            """;
 
-            1. OBJETO
-            A plataforma Vai na Boa conecta clientes que desejam contratar corridas de transporte
-            individual a motoristas parceiros cadastrados, atuando como intermediária tecnológica
-            entre as partes.
+        private const string SecaoClientePedidos = """
+            - O valor é um preço fixo por faixa de distância (corridas de até 50 km), exibido no aplicativo antes de você confirmar, sem tarifa dinâmica. Para entregas e mudanças o preço também depende da classe do veículo escolhido.
+            - O pagamento é feito antecipadamente, por Pix, cartão ou boleto, por meio do Mercado Pago. O pedido só é liberado para os motoristas depois da confirmação do pagamento.
+            - Pacotes de corridas e planos de assinatura seguem a descrição, os valores e as condições mostrados no aplicativo no momento da contratação.
+            - Ao iniciar o serviço, informe ao motorista o código de confirmação exibido no seu aplicativo. Não passe esse código a terceiros.
+            - Os valores podem ser alterados a qualquer momento para novos pedidos; pedidos já pagos mantêm o valor contratado.
+            """;
 
-            2. CADASTRO
-            2.1. O usuário declara que as informações fornecidas no cadastro (incluindo documentos,
-            fotos e dados de contato) são verdadeiras, completas e atualizadas.
-            2.2. O cadastro pode ser suspenso ou cancelado em caso de informações falsas, uso
-            indevido da plataforma ou violação destes termos.
+        private const string SecaoClienteCancelamento = """
+            - Se nenhum motorista aceitar o pedido dentro do prazo (5 minutos nas corridas Executivo e 15 minutos nas entregas e mudanças), o pedido é cancelado e o valor pago é devolvido integralmente.
+            - Nos demais casos, o cancelamento e o eventual reembolso seguem as regras exibidas no aplicativo no momento do pedido.
+            """;
 
-            3. RESPONSABILIDADES DO MOTORISTA
-            3.1. O motorista é responsável por possuir habilitação válida, documentação do veículo em
-            dia e seguro conforme exigido pela legislação aplicável.
-            3.2. O motorista atua como prestador de serviço autônomo, não havendo vínculo
-            empregatício com a Vai na Boa.
+        private const string SecaoClienteEntregas = """
+            - Descreva a carga de forma verdadeira e escolha o veículo compatível com o peso e o volume. Se a carga for diferente da informada, o motorista pode recusar ou interromper o serviço.
+            - É proibido transportar itens ilícitos, armas, munições, drogas, explosivos, inflamáveis e quaisquer materiais perigosos ou que dependam de autorização especial.
+            - Salvo combinado entre as partes, o motorista não é obrigado a carregar ou descarregar a carga. Embalagem adequada e a presença de alguém na retirada e na entrega são de responsabilidade do cliente.
+            """;
 
-            4. RESPONSABILIDADES DO CLIENTE
-            4.1. O cliente se compromete a fornecer endereços corretos e a tratar o motorista com
-            respeito durante a prestação do serviço.
+        private const string SecaoClienteConduta = """
+            - Informe endereços corretos, trate motoristas com respeito e não utilize o serviço para fins ilegais.
+            - Danos causados ao veículo ou comportamento abusivo podem levar à suspensão ou exclusão da conta e à responsabilização do cliente.
+            - Após o serviço, você pode avaliar o motorista. Avaliações devem ser honestas e respeitosas.
+            """;
 
-            5. PAGAMENTOS
-            5.1. Os valores das corridas, planos e pacotes são exibidos no aplicativo antes da
-            confirmação e podem ser alterados a qualquer momento para novas contratações.
+        private const string SecaoMotoristaRequisitos = """
+            - Ser maior de 18 anos, ter CNH válida (para moto, categoria A com a observação EAR) e documentação do veículo em dia, incluindo licenciamento e seguro exigidos pela lei.
+            - Corridas de passageiros: carro ou moto com até 10 anos de fabricação. Categoria Executivo: carro sedan médio ou SUV com até 3 anos, mediante assinatura. Entregas e mudanças: qualquer modelo e ano, desde que o veículo seja compatível com a classe escolhida (moto, carro, furgão, caminhão 3/4 ou caminhão truck).
+            - Quem opta por corridas e entregas ao mesmo tempo segue a regra de idade das corridas, e o veículo deve ser carro ou moto.
+            - Enviar fotos verdadeiras (selfie, veículo e placa; e CNH para moto) e aceitar as regras específicas para moto, quando for o caso. Podemos pedir nova verificação a qualquer momento.
+            """;
 
-            6. PRIVACIDADE
-            6.1. O tratamento de dados pessoais segue a Política de Privacidade da plataforma,
-            disponível em vainaboamobilidade.com.br/privacidade.
+        private const string SecaoMotoristaModalidades = """
+            - No cadastro você escolhe atuar com corridas, com entregas ou com os dois. Você só recebe e pode aceitar chamadas da modalidade escolhida e do tipo de veículo cadastrado; quem atua só com corridas não recebe chamadas de entrega.
+            - Chamadas de entrega são avisadas por notificação aos motoristas online que estejam a até 5 km do local de retirada.
+            - Mantenha o aplicativo com a localização ativa enquanto estiver online. Você é livre para aceitar ou recusar chamadas.
+            """;
 
-            7. CANCELAMENTO E RESCISÃO
-            7.1. Qualquer das partes pode encerrar sua conta a qualquer momento pelas configurações
-            do aplicativo, observadas as obrigações já assumidas até o encerramento.
+        private const string SecaoMotoristaRelacao = """
+            - Você atua como prestador de serviço autônomo, sem vínculo empregatício, de sociedade ou de exclusividade com o Vai na Boa, e define seus próprios dias e horários.
+            - Combustível, manutenção, seguro, multas, taxas do veículo e tributos decorrentes da sua atividade são de sua responsabilidade.
+            """;
 
-            8. DISPOSIÇÕES GERAIS
-            8.1. Este documento pode ser atualizado periodicamente. Alterações relevantes serão
-            comunicadas dentro do aplicativo.
+        private const string SecaoMotoristaRepasse = """
+            - O valor pago pelo cliente é repassado a você descontada a comissão da plataforma. Em regra você recebe 85% do valor do serviço; em corridas Executivo aceitas em até 1 minuto o repasse pode ser de 90%. O percentual aplicável é mostrado no aplicativo.
+            - O valor é creditado na sua carteira depois da finalização do serviço. Os saques são solicitados no aplicativo, conforme os prazos e regras exibidos nele.
+            - Bônus e promoções seguem as regras divulgadas no aplicativo e podem ser alterados ou encerrados.
+            """;
 
-            Ao aceitar estes termos, você declara ter lido e concordado com as condições acima.
+        private const string SecaoMotoristaConduta = """
+            - Dirija conforme a legislação de trânsito, trate clientes com respeito e conduza a carga com cuidado.
+            - Confirme o código do cliente antes de iniciar e finalize o serviço apenas no destino.
+            - É proibido cobrar valores por fora do aplicativo, combinar pagamentos fora da plataforma ou cancelar pedidos de forma abusiva.
+            - Descumprimentos podem resultar em suspensão temporária ou exclusão da conta.
+            """;
+
+        private const string SecaoPrivacidade = """
+            - Usamos a localização do celular (do cliente, para origem e rota; do motorista, enquanto estiver online), notificações e os dados do cadastro para operar o serviço, garantir a segurança e prevenir fraudes.
+            - O tratamento de dados pessoais segue a Lei Geral de Proteção de Dados e a Política de Privacidade, disponível em vainaboamobilidade.com.br/privacidade.
+            - Dados de pagamento e o histórico financeiro das transações são mantidos pelo prazo exigido em lei.
+            """;
+
+        private const string SecaoEncerramento = """
+            - Podemos suspender ou excluir contas em caso de informações falsas, fraude, uso indevido da plataforma ou descumprimento destes termos.
+            - Você pode excluir sua conta a qualquer momento em "Configurações da conta" no aplicativo. Os dados pessoais são anonimizados, e o histórico financeiro é preservado por obrigação legal.
+            """;
+
+        private const string SecaoAlteracoes = """
+            - Estes termos podem ser atualizados. Mudanças relevantes serão comunicadas dentro do aplicativo e o uso continuado indica concordância com a versão atualizada.
+            - Em caso de dúvida ou problema, fale com o suporte pelo próprio aplicativo.
             """;
     }
 }
