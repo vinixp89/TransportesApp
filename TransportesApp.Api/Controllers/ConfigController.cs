@@ -73,7 +73,12 @@ namespace TransportesApp.Api.Controllers
                 secoes.Add(("CONDUTA E SEGURANÇA DO MOTORISTA", SecaoMotoristaConduta));
             }
 
-            secoes.Add(("LOCALIZAÇÃO, DADOS E PRIVACIDADE", SecaoPrivacidade));
+            secoes.Add(("LOCALIZAÇÃO, DADOS E PRIVACIDADE", p switch
+            {
+                "cliente" => SecaoPrivacidadeCliente,
+                "motorista" => SecaoPrivacidadeMotorista,
+                _ => SecaoPrivacidadeGeral
+            }));
             secoes.Add(("SUSPENSÃO, EXCLUSÃO E ENCERRAMENTO", SecaoEncerramento));
             secoes.Add(("ALTERAÇÕES E SUPORTE", SecaoAlteracoes));
 
@@ -165,7 +170,22 @@ namespace TransportesApp.Api.Controllers
             - Descumprimentos podem resultar em suspensão temporária ou exclusão da conta.
             """;
 
-        private const string SecaoPrivacidade = """
+        private const string SecaoPrivacidadeCliente = """
+            - Usamos a localização do seu celular para preencher a origem, calcular a rota e acompanhar o seu pedido, além de notificações e dos dados do seu cadastro para operar o serviço, garantir a segurança e prevenir fraudes.
+            - Compartilhamos com o motorista que atender o seu pedido apenas o necessário para o serviço, como os endereços de origem e destino e, nas entregas, a descrição da carga. Seus documentos e dados de pagamento não são compartilhados com o motorista.
+            - O tratamento de dados pessoais segue a Lei Geral de Proteção de Dados e a Política de Privacidade, disponível em vainaboamobilidade.com.br/privacidade.
+            - Dados de pagamento e o histórico financeiro das transações são mantidos pelo prazo exigido em lei.
+            """;
+
+        private const string SecaoPrivacidadeMotorista = """
+            - Usamos a localização do seu celular enquanto você estiver online, para enviar chamadas próximas, acompanhar o serviço em andamento e garantir a segurança, além de notificações e dos dados do seu cadastro.
+            - Seus documentos, selfie e fotos do veículo são usados para verificar a sua identidade e o seu veículo e para prevenir fraudes. O cliente do seu serviço vê apenas o necessário, como seu nome, foto, avaliação, modelo e placa do veículo, sem acesso ao seu CPF, CNH ou telefone.
+            - O tratamento de dados pessoais segue a Lei Geral de Proteção de Dados e a Política de Privacidade, disponível em vainaboamobilidade.com.br/privacidade.
+            - Os dados financeiros (repasses, carteira e saques) são mantidos pelo prazo exigido em lei.
+            """;
+
+        // Versão única pros apps antigos já publicados, que não informam o perfil.
+        private const string SecaoPrivacidadeGeral = """
             - Usamos a localização do celular (do cliente, para origem e rota; do motorista, enquanto estiver online), notificações e os dados do cadastro para operar o serviço, garantir a segurança e prevenir fraudes.
             - O tratamento de dados pessoais segue a Lei Geral de Proteção de Dados e a Política de Privacidade, disponível em vainaboamobilidade.com.br/privacidade.
             - Dados de pagamento e o histórico financeiro das transações são mantidos pelo prazo exigido em lei.
