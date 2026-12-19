@@ -23,6 +23,21 @@ vainaboamobilidade.com.br, www.vainaboamobilidade.com.br {
 	@appmotorista path /motorista /motorista/
 	redir @appmotorista https://play.google.com/store/apps/details?id=com.vainaboa.motorista 302
 
+	# Links curtos das campanhas do Globo Ads — o redirecionamento da Play Store é fixo (o que vem
+	# depois do "?" no link curto não é repassado), então cada anúncio tem o seu caminho já levando a
+	# marcação da campanha (utm_*), pra medir no Play Console quantas instalações vieram de cada um.
+	@appglobo path /app-globoplay
+	redir @appglobo "https://play.google.com/store/apps/details?id=com.vainaboa.cliente&referrer=utm_source%3Dglobo%26utm_medium%3Dglobo_ads%26utm_campaign%3Dcliente_dez2026%26utm_content%3Dgloboplay_6s" 302
+
+	@apppostais path /app-postais
+	redir @apppostais "https://play.google.com/store/apps/details?id=com.vainaboa.cliente&referrer=utm_source%3Dglobo%26utm_medium%3Dglobo_ads%26utm_campaign%3Dcliente_dez2026%26utm_content%3Dpostais_7s" 302
+
+	@motoristaglobo path /motorista-globoplay
+	redir @motoristaglobo "https://play.google.com/store/apps/details?id=com.vainaboa.motorista&referrer=utm_source%3Dglobo%26utm_medium%3Dglobo_ads%26utm_campaign%3Dmotorista_dez2026%26utm_content%3Dgloboplay_6s" 302
+
+	@motoristapostais path /motorista-postais
+	redir @motoristapostais "https://play.google.com/store/apps/details?id=com.vainaboa.motorista&referrer=utm_source%3Dglobo%26utm_medium%3Dglobo_ads%26utm_campaign%3Dmotorista_dez2026%26utm_content%3Dpostais_7s" 302
+
 	root * /srv/frontend
 	try_files {path} /index.html
 	file_server
