@@ -73,14 +73,14 @@ namespace TransportesApp.Domain.ValueObjects
             //
             // Tabela de dezembro/2026: carro Normal nunca abaixo de R$ 2,00 por km no fim de cada faixa
             // (preço fixo por faixa: R$ 2,00 × km máximo, arredondado pra ,90; o Azul fica em R$ 10,90 como
-            // tarifa mínima), Executivo ≈ R$ 3,00/km e moto
-            // ≈ 80% do carro Normal. Colunas: carro Normal, carro Executivo, moto.
-            new FaixaDistancia(CorFaixa.Azul,     0,    5,   10.90m,  17.90m,   8.90m),
-            new FaixaDistancia(CorFaixa.Amarela,  5.1, 10,   20.90m,  29.90m,  15.90m),
-            new FaixaDistancia(CorFaixa.Laranja, 10.1, 15,   30.90m,  44.90m,  23.90m),
-            new FaixaDistancia(CorFaixa.Vermelha,15.1, 20,   40.90m,  59.90m,  31.90m),
-            new FaixaDistancia(CorFaixa.Rosa,    20.1, 30,   60.90m,  91.90m,  49.90m),
-            new FaixaDistancia(CorFaixa.Verde,   30.1, 40,   80.90m, 120.90m,  64.90m),
+            // tarifa mínima), Executivo ≈ R$ 3,00/km e moto com a mesma
+            // regra do carro Normal (mesmo preço). Colunas: carro Normal, carro Executivo, moto.
+            new FaixaDistancia(CorFaixa.Azul,     0,    5,   10.90m,  17.90m,  10.90m),
+            new FaixaDistancia(CorFaixa.Amarela,  5.1, 10,   20.90m,  29.90m,  20.90m),
+            new FaixaDistancia(CorFaixa.Laranja, 10.1, 15,   30.90m,  44.90m,  30.90m),
+            new FaixaDistancia(CorFaixa.Vermelha,15.1, 20,   40.90m,  59.90m,  40.90m),
+            new FaixaDistancia(CorFaixa.Rosa,    20.1, 30,   60.90m,  91.90m,  60.90m),
+            new FaixaDistancia(CorFaixa.Verde,   30.1, 40,   80.90m, 120.90m,  80.90m),
             new FaixaDistancia(CorFaixa.Roxa,    40.1, 50,  100.90m, 149.90m,  null)
         };
         public static FaixaDistancia ClassificarPorDistancia(double km, TipoVeiculo tipoVeiculo = TipoVeiculo.Carro)
