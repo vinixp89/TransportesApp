@@ -14,7 +14,7 @@ namespace TransportesApp.Domain.ValueObjects
             // custa 79,90 na entrega), carro = carro Normal, furgão = 1,5x o carro (~R$ 3/km).
             // Caminhões ficam fora da regra de ~R$ 2/km (diesel + ajudante).
             [CategoriaEntrega.Moto]          = new[] { 8.90m, 15.90m, 23.90m, 31.90m, 49.90m, 64.90m, 79.90m },
-            [CategoriaEntrega.CarroPequeno]  = new[] { 10.90m, 19.90m, 29.90m, 39.90m, 59.90m, 79.90m, 99.90m },
+            [CategoriaEntrega.CarroPequeno]  = new[] { 10.90m, 20.90m, 30.90m, 40.90m, 60.90m, 80.90m, 100.90m },
             [CategoriaEntrega.Furgao]        = new[] { 16.90m, 29.90m, 44.90m, 59.90m, 89.90m, 119.90m, 149.90m },
             [CategoriaEntrega.Caminhao34]    = new[] { 100m, 160m, 230m, 305m, 490m, 670m, 855m },
             [CategoriaEntrega.CaminhaoTruck] = new[] { 150m, 240m, 350m, 465m, 740m, 1020m, 1295m },
