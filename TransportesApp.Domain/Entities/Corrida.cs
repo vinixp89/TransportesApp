@@ -121,6 +121,11 @@ namespace TransportesApp.Domain.Entities
             if (pesoEstimadoKg is <= 0 or > 50000)
                 throw new ArgumentException("Informe o peso estimado da carga em kg.");
 
+            var limiteKg = TabelaEntrega.PesoMaximoKg(veiculo);
+            if (pesoEstimadoKg > limiteKg)
+                throw new ArgumentException(
+                    $"O peso informado ({pesoEstimadoKg:0.#} kg) passa do limite do veículo escolhido (até {limiteKg:0.#} kg). Escolha um veículo maior.");
+
             var corrida = new Corrida(clienteId, origem, destino, distanciaEstimadaKm, faixa, TipoConsumo.Avulsa, null);
             corrida.TipoServico = TipoServico.Entrega;
             corrida.QuantidadeCaixas = quantidadeCaixas;

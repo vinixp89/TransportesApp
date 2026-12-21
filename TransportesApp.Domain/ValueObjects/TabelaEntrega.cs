@@ -32,6 +32,18 @@ namespace TransportesApp.Domain.ValueObjects
                 : preco;
         }
 
+        // Peso máximo (kg) que cada classe de veículo leva — o pedido que passa disso é recusado (ver
+        // Corrida.CriarEntrega). O app Cliente tem a mesma tabela pra bloquear antes de enviar.
+        public static decimal PesoMaximoKg(CategoriaEntrega veiculo) => veiculo switch
+        {
+            CategoriaEntrega.Moto => 5m,
+            CategoriaEntrega.CarroPequeno => 50m,
+            CategoriaEntrega.Furgao => 100m,
+            CategoriaEntrega.Caminhao34 => 200m,
+            CategoriaEntrega.CaminhaoTruck => 400m,
+            _ => 0m
+        };
+
         public static IReadOnlyList<CategoriaEntrega> ListarVeiculos() => Precos.Keys.ToList();
 
         public static string ObterNome(CategoriaEntrega veiculo) => veiculo switch
