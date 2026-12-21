@@ -23,10 +23,16 @@ namespace TransportesApp.Domain.ValueObjects
         // aplicar o valor de verdade.
         public decimal PercentualDescontoPacotes { get; }
 
-        // O desconto dos pacotes vale só pras primeiras corridas de pacote compradas a cada mês (mês
-        // civil, horário de Brasília) — passou disso, o pacote sai a preço cheio. Sem esse teto, o
-        // desconto (maior que a margem de ~15% da plataforma) dava prejuízo em quem usa muito.
-        public const int LimiteCorridasComDescontoPorMes = 6;
+        // O desconto do plano vale só pra algumas corridas de cada pacote (as demais saem a preço
+        // cheio): 1 das 3 do pacote de 3, 2 das 5 do de 5 e 5 das 10 do de 10. Sem esse teto, um
+        // desconto maior que a margem de ~15% da plataforma dava prejuízo em quem compra muito.
+        public static int CorridasComDescontoPorPacote(int quantidade) => quantidade switch
+        {
+            3 => 1,
+            5 => 2,
+            10 => 5,
+            _ => 0
+        };
 
         public PlanoAssinatura(
             TipoPlano tipo, string nome, decimal precoMensal, IReadOnlyList<string> beneficios,
@@ -50,13 +56,13 @@ namespace TransportesApp.Domain.ValueObjects
             }),
             new PlanoAssinatura(TipoPlano.Plus, "Plus", 19.90m, new[]
             {
-                "10% de desconto nos pacotes de corrida (em até 6 corridas por mês)",
+                "10% de desconto em parte das corridas dos pacotes (1 no de 3, 2 no de 5 e 5 no de 10)",
                 "Suporte prioritário por chat",
                 "Cancelamento gratuito em até 5 minutos",
             }, percentualDescontoPacotes: 0.10m),
             new PlanoAssinatura(TipoPlano.Premium, "Premium", 39.90m, new[]
             {
-                "15% de desconto nos pacotes de corrida (em até 6 corridas por mês)",
+                "15% de desconto em parte das corridas dos pacotes (1 no de 3, 2 no de 5 e 5 no de 10)",
                 "Suporte prioritário 24 horas",
                 "Cancelamento gratuito em até 15 minutos",
                 "Prioridade na fila de motoristas em horário de pico",
@@ -64,7 +70,7 @@ namespace TransportesApp.Domain.ValueObjects
             }, CorFaixa.Azul, percentualDescontoPacotes: 0.15m),
             new PlanoAssinatura(TipoPlano.Diamante, "Diamante", 59.90m, new[]
             {
-                "25% de desconto nos pacotes de corrida (em até 6 corridas por mês)",
+                "25% de desconto em parte das corridas dos pacotes (1 no de 3, 2 no de 5 e 5 no de 10)",
                 "Suporte prioritário 24 horas",
                 "Cancelamento gratuito em até 20 minutos",
                 "Prioridade máxima na fila de motoristas em horário de pico",

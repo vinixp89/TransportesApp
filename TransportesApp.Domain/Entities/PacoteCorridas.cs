@@ -22,7 +22,7 @@ namespace TransportesApp.Domain.Entities
         public int QuantidadeUsada { get; private set; }
         public decimal PrecoPago { get; private set; }
         // Quantas corridas deste pacote foram vendidas com o desconto do plano (as demais, de preço
-        // cheio) — soma por mês pra respeitar PlanoAssinatura.LimiteCorridasComDescontoPorMes.
+        // cheio) — ver PlanoAssinatura.CorridasComDescontoPorPacote.
         public int QuantidadeComDesconto { get; private set; }
         public DateTime DataCompra { get; private set; }
         // Marca pacotes concedidos de graça pela empresa (promoção de lançamento — ver
@@ -52,8 +52,7 @@ namespace TransportesApp.Domain.Entities
         // pacote já utilizável sem cobrar nada.
         public PacoteCorridas(
             Guid clienteId, CorFaixa faixa, int quantidade, decimal percentualDesconto = 0m, bool pago = false,
-            CategoriaCorrida categoria = CategoriaCorrida.Normal, TipoVeiculo tipoVeiculo = TipoVeiculo.Carro,
-            int unidadesComDescontoDisponiveis = int.MaxValue)
+            CategoriaCorrida categoria = CategoriaCorrida.Normal, TipoVeiculo tipoVeiculo = TipoVeiculo.Carro)
         {
             if (tipoVeiculo == TipoVeiculo.Moto && categoria == CategoriaCorrida.Executivo)
                 throw new ArgumentException("A categoria Executivo é só para carro.");
@@ -76,11 +75,9 @@ namespace TransportesApp.Domain.Entities
             QuantidadeUsada = 0;
             // Preço fica travado no momento da compra — se o preço avulso da faixa ou o plano do
             // cliente mudarem depois, não afeta pacotes já comprados.
-            // O desconto vale só pras corridas que ainda cabem no teto mensal do plano; as demais saem a
-            // preço cheio (ver PlanoAssinatura.LimiteCorridasComDescontoPorMes).
-            var comDesconto = percentualDesconto > 0
-                ? Math.Min(quantidade, Math.Max(0, unidadesComDescontoDisponiveis))
-                : 0;
+            // O desconto vale só pra parte das corridas do pacote (ver
+            // PlanoAssinatura.CorridasComDescontoPorPacote); as demais saem a preço cheio.
+            var comDesconto = percentualDesconto > 0 ? PlanoAssinatura.CorridasComDescontoPorPacote(quantidade) : 0;
             var precoUnitario = faixaDistancia.ObterPreco(categoria, tipoVeiculo);
             QuantidadeComDesconto = comDesconto;
             PrecoPago = Math.Round(

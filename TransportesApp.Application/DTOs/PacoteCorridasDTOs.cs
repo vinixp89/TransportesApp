@@ -23,15 +23,12 @@ namespace TransportesApp.Application.DTOs
 
     // Catálogo de pacotes disponíveis pra compra — uma entrada por faixa, com o preço calculado
     // pra cada tamanho de pacote (FaixaDistancia.TamanhosPacoteDisponiveis), na categoria pedida.
-    public record TamanhoPacoteResponse(int Quantidade, decimal Preco);
+    // CorridasComDesconto: quantas corridas do pacote entram no desconto do plano (as demais saem a preço cheio).
+    public record TamanhoPacoteResponse(int Quantidade, decimal Preco, int CorridasComDesconto = 0);
 
     public record CatalogoPacoteResponse(
         CorFaixa Faixa, CategoriaCorrida Categoria, decimal PrecoAvulso, IReadOnlyList<TamanhoPacoteResponse> Tamanhos,
         TipoVeiculo TipoVeiculo = TipoVeiculo.Carro);
-
-    // Desconto do plano nos pacotes neste mês (GET /PacotesCorridas/desconto-mensal): o percentual do
-    // plano ativo, o teto de corridas com desconto por mês, quantas já foram usadas e quantas restam.
-    public record DescontoMensalPacotesResponse(decimal Percentual, int Limite, int Usadas, int Restantes);
 
     // Resposta de POST /PacotesCorridas/comprar (ver PacoteCorridasService.IniciarCompraAsync) — o
     // pacote já existe (com Pago=false) mas só fica utilizável depois que o cliente concluir o

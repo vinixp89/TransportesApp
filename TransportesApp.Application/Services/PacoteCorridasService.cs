@@ -38,7 +38,9 @@ namespace TransportesApp.Application.Services
                     categoria,
                     faixa.ObterPreco(categoria, tipoVeiculo),
                     FaixaDistancia.TamanhosPacoteDisponiveis
-                        .Select(quantidade => new TamanhoPacoteResponse(quantidade, faixa.ObterPrecoPacote(quantidade, categoria, tipoVeiculo)))
+                        .Select(quantidade => new TamanhoPacoteResponse(
+                            quantidade, faixa.ObterPrecoPacote(quantidade, categoria, tipoVeiculo),
+                            PlanoAssinatura.CorridasComDescontoPorPacote(quantidade)))
                         .ToList(),
                     tipoVeiculo
                 ));
@@ -76,12 +78,10 @@ namespace TransportesApp.Application.Services
                 throw new ArgumentException($"A faixa {request.Faixa} não é atendida por moto (limite de {FaixaDistancia.DistanciaMaximaMotoKm:0}km).");
 
             var percentualDesconto = await ObterPercentualDescontoAsync(clienteId);
-            var usadasNoMes = percentualDesconto > 0 ? await ContarCorridasComDescontoNoMesAsync(clienteId) : 0;
-            var restantes = Math.Max(0, PlanoAssinatura.LimiteCorridasComDescontoPorMes - usadasNoMes);
 
             var pacote = new PacoteCorridas(
                 clienteId, request.Faixa, request.Quantidade, percentualDesconto, categoria: request.Categoria,
-                tipoVeiculo: request.TipoVeiculo, unidadesComDescontoDisponiveis: restantes);
+                tipoVeiculo: request.TipoVeiculo);
 
             await _pacoteCorridasRepository.AdicionarAsync(pacote);
 
@@ -98,34 +98,6 @@ namespace TransportesApp.Application.Services
                 return 0m;
 
             return PlanoAssinatura.ObterPorTipo(assinatura.Tipo).PercentualDescontoPacotes;
-        }
-
-        // Corridas de pacote já compradas com desconto neste mês (mês civil, horário de Brasília) —
-        // pacotes pagos, mais os ainda pendentes criados há pouco, pra ninguém abrir vários checkouts
-        // de uma vez e estourar o teto antes de pagar o primeiro.
-        private async Task<int> ContarCorridasComDescontoNoMesAsync(Guid clienteId)
-        {
-            var agoraBrasilia = DateTime.UtcNow.AddHours(-3);
-            var inicioDoMesUtc = new DateTime(agoraBrasilia.Year, agoraBrasilia.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddHours(3);
-            var limitePendentes = DateTime.UtcNow.AddMinutes(-30);
-
-            var pacotes = await _pacoteCorridasRepository.ListarPorClienteAsync(clienteId);
-
-            return pacotes
-                .Where(p => p.DataCompra >= inicioDoMesUtc && (p.Pago || p.DataCompra >= limitePendentes))
-                .Sum(p => p.QuantidadeComDesconto);
-        }
-
-        public async Task<DescontoMensalPacotesResponse> ObterDescontoMensalAsync(Guid clienteId)
-        {
-            var percentual = await ObterPercentualDescontoAsync(clienteId);
-            var limite = PlanoAssinatura.LimiteCorridasComDescontoPorMes;
-
-            if (percentual <= 0)
-                return new DescontoMensalPacotesResponse(0m, limite, 0, 0);
-
-            var usadas = await ContarCorridasComDescontoNoMesAsync(clienteId);
-            return new DescontoMensalPacotesResponse(percentual, limite, Math.Min(usadas, limite), Math.Max(0, limite - usadas));
         }
 
         public async Task<PacoteCorridasResponse?> ObterPorIdAsync(Guid id)
