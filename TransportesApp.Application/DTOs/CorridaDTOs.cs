@@ -80,7 +80,10 @@ namespace TransportesApp.Application.DTOs
             // Entrega/mudança (ver Corrida.CriarEntrega) — Passageiro e vazios nas corridas comuns.
             TipoServico TipoServico = TipoServico.Passageiro,
             CategoriaEntrega? VeiculoEntrega = null,
-            string? DescricaoCarga = null
+            string? DescricaoCarga = null,
+            int? QuantidadeCaixas = null,
+            decimal? PesoEstimadoKg = null,
+            bool PrecisaAjudante = false
         );
 
     // Versão do CorridaResponse pro painel de Admin: troca os IDs de cliente/motorista (que sozinhos
@@ -151,7 +154,13 @@ namespace TransportesApp.Application.DTOs
         EnderecoRequest Origem,
         EnderecoRequest Destino,
         CategoriaEntrega Veiculo,
-        string DescricaoCarga);
+        string DescricaoCarga,
+        int QuantidadeCaixas = 0,
+        decimal PesoEstimadoKg = 0,
+        bool PrecisaAjudante = false);
+
+    // Estimativa de entrega: PrecisaAjudante soma 50% aos preços devolvidos.
+    public record EstimarEntregaRequest(EnderecoRequest Origem, EnderecoRequest Destino, bool PrecisaAjudante = false);
 
     public record PrecoEntregaResponse(CategoriaEntrega Veiculo, string Nome, decimal Valor);
 

@@ -189,12 +189,12 @@ namespace TransportesApp.Application.Services
         // TabelaEntrega e a carga descrita pelo cliente. Só pagamento avulso: sem pacote nem benefício
         // de plano. Corrida.CriarEntrega lança ArgumentException (descrição vazia/grande) — vira
         // InvalidOperationException aqui pra o controller responder 400 igual aos outros erros.
-        public async Task<EstimarEntregaResponse> EstimarEntregaAsync(EstimarCorridaRequest request)
+        public async Task<EstimarEntregaResponse> EstimarEntregaAsync(EstimarEntregaRequest request)
         {
             var rota = await CalcularRotaAsync(request.Origem, request.Destino);
 
             var precos = TabelaEntrega.ListarVeiculos()
-                .Select(v => new PrecoEntregaResponse(v, TabelaEntrega.ObterNome(v), TabelaEntrega.ObterPreco(v, rota.Faixa.Cor)))
+                .Select(v => new PrecoEntregaResponse(v, TabelaEntrega.ObterNome(v), TabelaEntrega.ObterPreco(v, rota.Faixa.Cor, request.PrecisaAjudante)))
                 .ToList();
 
             return new EstimarEntregaResponse(
@@ -210,13 +210,14 @@ namespace TransportesApp.Application.Services
         private async Task<(Corrida Corrida, decimal Preco, string Descricao)> CriarEntregaAvulsaAsync(CriarEntregaRequest request, Guid clienteId)
         {
             var rota = await CalcularRotaAsync(request.Origem, request.Destino);
-            var preco = TabelaEntrega.ObterPreco(request.Veiculo, rota.Faixa.Cor);
+            var preco = TabelaEntrega.ObterPreco(request.Veiculo, rota.Faixa.Cor, request.PrecisaAjudante);
 
             Corrida corrida;
             try
             {
                 corrida = Corrida.CriarEntrega(
-                    clienteId, rota.Origem, rota.Destino, rota.DistanciaKm, rota.Faixa, request.Veiculo, request.DescricaoCarga);
+                    clienteId, rota.Origem, rota.Destino, rota.DistanciaKm, rota.Faixa, request.Veiculo, request.DescricaoCarga,
+                    request.QuantidadeCaixas, request.PesoEstimadoKg, request.PrecisaAjudante);
             }
             catch (ArgumentException ex)
             {
@@ -225,7 +226,7 @@ namespace TransportesApp.Application.Services
 
             await _corridaRepository.AdicionarAsync(corrida);
 
-            var descricao = $"Entrega ({TabelaEntrega.ObterNome(request.Veiculo)}) — faixa {rota.Faixa.Cor}";
+            var descricao = $"Entrega ({TabelaEntrega.ObterNome(request.Veiculo)}{(request.PrecisaAjudante ? " com ajudante" : "")}) — faixa {rota.Faixa.Cor}";
             return (corrida, preco, descricao);
         }
 
@@ -788,7 +789,7 @@ namespace TransportesApp.Application.Services
         private static decimal ObterValorReferencia(Corrida corrida)
         {
             if (corrida.TipoServico == TipoServico.Entrega && corrida.VeiculoEntrega is not null)
-                return TabelaEntrega.ObterPreco(corrida.VeiculoEntrega.Value, corrida.FaixaContratada);
+                return TabelaEntrega.ObterPreco(corrida.VeiculoEntrega.Value, corrida.FaixaContratada, corrida.PrecisaAjudante);
 
             return FaixaDistancia.ObterPorCor(corrida.FaixaContratada).ObterPreco(corrida.Categoria, corrida.TipoVeiculo);
         }
@@ -820,7 +821,10 @@ namespace TransportesApp.Application.Services
                 corrida.TipoVeiculo,
                 corrida.TipoServico,
                 corrida.VeiculoEntrega,
-                corrida.DescricaoCarga
+                corrida.DescricaoCarga,
+                corrida.QuantidadeCaixas,
+                corrida.PesoEstimadoKg,
+                corrida.PrecisaAjudante
             );
         }
 

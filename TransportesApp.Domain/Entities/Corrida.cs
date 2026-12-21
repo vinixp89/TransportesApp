@@ -26,6 +26,11 @@ namespace TransportesApp.Domain.Entities
         public TipoServico TipoServico { get; private set; }
         public CategoriaEntrega? VeiculoEntrega { get; private set; }
         public string? DescricaoCarga { get; private set; }
+        // Dados da carga informados pelo cliente na entrega/mudança: quantidade de caixas, peso estimado
+        // e se precisa de ajudante (+50% no valor, ver TabelaEntrega.AcrescimoAjudante).
+        public int? QuantidadeCaixas { get; private set; }
+        public decimal? PesoEstimadoKg { get; private set; }
+        public bool PrecisaAjudante { get; private set; }
         public TipoConsumo TipoConsumo { get; private set; }
 
         public Guid? PacoteCorridasId { get; private set; }
@@ -101,7 +106,8 @@ namespace TransportesApp.Domain.Entities
 
         public static Corrida CriarEntrega(
             Guid clienteId, Endereco origem, Endereco destino, double distanciaEstimadaKm, FaixaDistancia faixa,
-            CategoriaEntrega veiculo, string descricaoCarga)
+            CategoriaEntrega veiculo, string descricaoCarga, int quantidadeCaixas, decimal pesoEstimadoKg,
+            bool precisaAjudante = false)
         {
             if (string.IsNullOrWhiteSpace(descricaoCarga))
                 throw new ArgumentException("Descreva o que vai ser levado.");
@@ -109,8 +115,17 @@ namespace TransportesApp.Domain.Entities
             if (descricaoCarga.Trim().Length > TamanhoMaximoDescricaoCarga)
                 throw new ArgumentException($"A descrição da carga pode ter no máximo {TamanhoMaximoDescricaoCarga} caracteres.");
 
+            if (quantidadeCaixas is < 0 or > 999)
+                throw new ArgumentException("Informe a quantidade de caixas (0 se for só móveis ou volumes soltos).");
+
+            if (pesoEstimadoKg is <= 0 or > 50000)
+                throw new ArgumentException("Informe o peso estimado da carga em kg.");
+
             var corrida = new Corrida(clienteId, origem, destino, distanciaEstimadaKm, faixa, TipoConsumo.Avulsa, null);
             corrida.TipoServico = TipoServico.Entrega;
+            corrida.QuantidadeCaixas = quantidadeCaixas;
+            corrida.PesoEstimadoKg = Math.Round(pesoEstimadoKg, 1);
+            corrida.PrecisaAjudante = precisaAjudante;
             corrida.VeiculoEntrega = veiculo;
             corrida.DescricaoCarga = descricaoCarga.Trim();
 

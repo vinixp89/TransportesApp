@@ -501,6 +501,17 @@ namespace TransportesApp.Infrastructure.Migrations
                     b.Property<decimal?>("PercentualMotorista")
                         .HasColumnType("numeric");
 
+                    b.Property<decimal?>("PesoEstimadoKg")
+                        .HasColumnType("decimal(10,1)");
+
+                    b.Property<bool>("PrecisaAjudante")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<int?>("QuantidadeCaixas")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 

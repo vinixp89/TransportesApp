@@ -102,7 +102,7 @@ namespace TransportesApp.Application.Services
             var titulo = reenvio ? "📦 Entrega ainda disponível" : "📦 Nova entrega perto de você";
             var mensagem = reenvio
                 ? $"{veiculo}, {entrega.DistanciaEstimadaKm:0.#} km. Ela ainda espera um motorista — aceite agora!"
-                : $"{veiculo}, {entrega.DistanciaEstimadaKm:0.#} km. {Resumir(entrega.DescricaoCarga)}";
+                : $"{veiculo}{(entrega.PrecisaAjudante ? " + ajudante" : "")}, {entrega.DistanciaEstimadaKm:0.#} km, {entrega.QuantidadeCaixas ?? 0} caixas, ~{entrega.PesoEstimadoKg:0.#} kg. {Resumir(entrega.DescricaoCarga)}";
 
             await _pushNotificationService.EnviarParaUsuariosAsync(
                 destinatarios, TipoUsuario.Motorista, titulo, mensagem, altaPrioridade: true);

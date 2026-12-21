@@ -20,7 +20,17 @@ namespace TransportesApp.Domain.ValueObjects
             [CategoriaEntrega.CaminhaoTruck] = new[] { 150m, 240m, 350m, 465m, 740m, 1020m, 1295m },
         };
 
-        public static decimal ObterPreco(CategoriaEntrega veiculo, CorFaixa faixa) => Precos[veiculo][(int)faixa];
+        // Com ajudante (o motorista leva alguém pra carregar/descarregar) o valor da entrega sobe 50%.
+        public const decimal AcrescimoAjudante = 0.5m;
+
+        public static decimal ObterPreco(CategoriaEntrega veiculo, CorFaixa faixa, bool precisaAjudante = false)
+        {
+            var preco = Precos[veiculo][(int)faixa];
+
+            return precisaAjudante
+                ? Math.Round(preco * (1 + AcrescimoAjudante), 2, MidpointRounding.AwayFromZero)
+                : preco;
+        }
 
         public static IReadOnlyList<CategoriaEntrega> ListarVeiculos() => Precos.Keys.ToList();
 

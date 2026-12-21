@@ -34,6 +34,14 @@ namespace TransportesApp.Infrastructure.Data.Configurations
             builder.Property(c => c.DescricaoCarga)
                 .HasMaxLength(300);
 
+            builder.Property(c => c.PesoEstimadoKg)
+                .HasColumnType("decimal(10,1)");
+
+            // Default false protege as entregas já criadas antes do ajudante existir.
+            builder.Property(c => c.PrecisaAjudante)
+                .IsRequired()
+                .HasDefaultValue(false);
+
 
             builder.HasOne<Cliente>()
                 .WithMany()

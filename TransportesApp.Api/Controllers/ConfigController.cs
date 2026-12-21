@@ -128,9 +128,11 @@ namespace TransportesApp.Api.Controllers
             """;
 
         private const string SecaoClienteEntregas = """
-            - Descreva a carga de forma verdadeira e escolha o veículo compatível com o peso e o volume. Se a carga for diferente da informada, o motorista pode recusar ou interromper o serviço.
+            - Você é responsável por escolher a categoria correta de veículo (moto, carro, furgão, caminhão 3/4 ou caminhão truck), compatível com o peso e o volume da carga.
+            - Informe a descrição, a quantidade de caixas e o peso estimado da carga de forma verdadeira. Se a carga for diferente da informada, o motorista pode recusar ou interromper o serviço.
+            - Se precisar de ajudante para carregar e descarregar, marque essa opção ao pedir: o valor da entrega ou mudança sobe 50%. Sem a opção marcada, o motorista não é obrigado a carregar ou descarregar a carga.
             - É proibido transportar itens ilícitos, armas, munições, drogas, explosivos, inflamáveis e quaisquer materiais perigosos ou que dependam de autorização especial.
-            - Salvo combinado entre as partes, o motorista não é obrigado a carregar ou descarregar a carga. Embalagem adequada e a presença de alguém na retirada e na entrega são de responsabilidade do cliente.
+            - Embalagem adequada e a presença de alguém na retirada e na entrega são de responsabilidade do cliente.
             """;
 
         private const string SecaoClienteConduta = """

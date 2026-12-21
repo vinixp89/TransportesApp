@@ -67,7 +67,7 @@ namespace TransportesApp.Api.Controllers
         // entregas com o veículo escolhido, a até 5 km (ver DespachoEntregasService).
         [Authorize(Roles = "Cliente")]
         [HttpPost("entregas/estimar")]
-        public async Task<IActionResult> EstimarEntrega([FromBody] EstimarCorridaRequest request)
+        public async Task<IActionResult> EstimarEntrega([FromBody] EstimarEntregaRequest request)
         {
             try
             {
