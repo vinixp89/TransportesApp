@@ -778,6 +778,11 @@ namespace TransportesApp.Infrastructure.Migrations
                     b.Property<decimal>("PrecoPago")
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<int>("QuantidadeComDesconto")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<int>("QuantidadeTotal")
                         .HasColumnType("integer");
 

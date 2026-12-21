@@ -33,6 +33,23 @@ namespace TransportesApp.Api.Controllers
             return Ok(catalogo);
         }
 
+        // Desconto do plano nos pacotes neste mês: percentual, teto de corridas com desconto e quantas
+        // ainda restam — o app usa isso pra mostrar o preço certo antes de comprar.
+        [Authorize(Roles = "Cliente")]
+        [HttpGet("desconto-mensal")]
+        public async Task<IActionResult> DescontoMensal()
+        {
+            var usuarioId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? User.FindFirstValue("sub")!);
+
+            var cliente = await _clienteService.ObterPorUsuarioIdAsync(usuarioId);
+
+            if (cliente is null)
+                return BadRequest(new { mensagem = "Cadastre-se como cliente primeiro." });
+
+            return Ok(await _pacoteCorridasService.ObterDescontoMensalAsync(cliente.Id));
+        }
+
         // Abre o checkout do Mercado Pago (cartão/boleto) pelo valor do pacote — ele só fica
         // utilizável depois que o pagamento confirmar (ver PagamentoService.AplicarEfeitoColateralAsync).
         [Authorize(Roles = "Cliente")]

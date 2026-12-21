@@ -36,6 +36,11 @@ namespace TransportesApp.Infrastructure.Data.Configurations
             builder.Property(p => p.DataCompra)
                 .IsRequired();
 
+            // Default 0 protege os pacotes já comprados antes do teto mensal de desconto existir.
+            builder.Property(p => p.QuantidadeComDesconto)
+                .IsRequired()
+                .HasDefaultValue(0);
+
             builder.Property(p => p.EhPromocional)
                 .IsRequired()
                 .HasDefaultValue(false);
