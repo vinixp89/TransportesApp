@@ -194,7 +194,12 @@ namespace TransportesApp.Application.Services
             var rota = await CalcularRotaAsync(request.Origem, request.Destino);
 
             var precos = TabelaEntrega.ListarVeiculos()
-                .Select(v => new PrecoEntregaResponse(v, TabelaEntrega.ObterNome(v), TabelaEntrega.ObterPreco(v, rota.Faixa.Cor, request.PrecisaAjudante)))
+                .Select(v =>
+                {
+                    var valorBase = TabelaEntrega.ObterPreco(v, rota.Faixa.Cor);
+                    var total = TabelaEntrega.ObterPreco(v, rota.Faixa.Cor, request.PrecisaAjudante);
+                    return new PrecoEntregaResponse(v, TabelaEntrega.ObterNome(v), total, valorBase, total - valorBase);
+                })
                 .ToList();
 
             return new EstimarEntregaResponse(

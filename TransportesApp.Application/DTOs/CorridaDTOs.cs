@@ -162,7 +162,9 @@ namespace TransportesApp.Application.DTOs
     // Estimativa de entrega: PrecisaAjudante soma 50% aos preços devolvidos.
     public record EstimarEntregaRequest(EnderecoRequest Origem, EnderecoRequest Destino, bool PrecisaAjudante = false);
 
-    public record PrecoEntregaResponse(CategoriaEntrega Veiculo, string Nome, decimal Valor);
+    // Valor é o total a pagar; ValorBase é o preço da entrega sem ajudante e ValorAjudante o acréscimo de 50%
+    // (0 quando o cliente não pediu ajudante) — Valor = ValorBase + ValorAjudante.
+    public record PrecoEntregaResponse(CategoriaEntrega Veiculo, string Nome, decimal Valor, decimal ValorBase = 0, decimal ValorAjudante = 0);
 
     // Resposta de POST /Corridas/entregas/estimar: a rota calculada e o preço fixo de cada classe de
     // veículo nessa distância, pro app mostrar as opções antes do cliente escolher e pagar.
