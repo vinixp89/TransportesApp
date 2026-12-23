@@ -1,3 +1,5 @@
+using TransportesApp.Domain.Enums;
+
 namespace TransportesApp.Application.DTOs
 {
     public record RegistrarClienteRequest(string Email, string Senha, CriarClienteRequest Cliente);
@@ -6,7 +8,10 @@ namespace TransportesApp.Application.DTOs
 
     public record LoginRequest(string Email, string Senha);
 
-    public record EsqueciSenhaRequest(string Email);
+    public record EsqueciSenhaRequest(string Email, CanalRedefinicaoSenha Canal = CanalRedefinicaoSenha.Email);
+
+    // Confere o código de redefinição sem consumir — a tela de nova senha só abre depois disso.
+    public record ValidarCodigoRedefinicaoRequest(string Email, string Codigo);
 
     public record RedefinirSenhaRequest(string Email, string Codigo, string NovaSenha);
 

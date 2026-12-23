@@ -1,5 +1,12 @@
 namespace TransportesApp.Domain.Enums
 {
+    // Por onde o código de "esqueci minha senha" é enviado.
+    public enum CanalRedefinicaoSenha
+    {
+        Email,
+        Sms
+    }
+
     public enum  TipoUsuario
     {
      

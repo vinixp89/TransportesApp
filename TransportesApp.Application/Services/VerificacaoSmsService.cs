@@ -44,6 +44,21 @@ namespace TransportesApp.Application.Services
             await _smsService.EnviarAsync(telefone, $"Seu código de confirmação Vai na Boa é {codigo}. Válido por 10 minutos.");
         }
 
+        // Manda por SMS o código de "esqueci minha senha" pro telefone do cadastro (Cliente ou Motorista,
+        // o que existir pra esse usuário). Devolve false se não achou telefone — quem chama responde
+        // igual de qualquer jeito, pra não revelar quais contas existem.
+        public async Task<bool> EnviarCodigoRedefinicaoSenhaAsync(Guid usuarioId, string codigo)
+        {
+            var telefone = await ObterTelefoneAsync(TipoUsuario.Cliente, usuarioId)
+                ?? await ObterTelefoneAsync(TipoUsuario.Motorista, usuarioId);
+
+            if (string.IsNullOrWhiteSpace(telefone))
+                return false;
+
+            await _smsService.EnviarAsync(telefone, $"Seu código para redefinir a senha do Vai na Boa é {codigo}. Válido por 15 minutos. Não compartilhe.");
+            return true;
+        }
+
         // Devolve false pra código inválido/expirado ou cadastro não encontrado — quem chama decide
         // a mensagem de erro (ver AuthController), aqui só a regra de negócio.
         public async Task<bool> ConfirmarCodigoAsync(TipoUsuario tipo, Guid usuarioId, string codigoInformado)

@@ -263,40 +263,106 @@ namespace TransportesApp.Api.Controllers
             return Ok(token);
         }
 
+        // Máximo de códigos errados antes de invalidar o código pendente (6 dígitos dá 1 milhão de
+        // combinações — sem teto, dava pra adivinhar por tentativa).
+        private const int MaximoTentativasCodigoRedefinicao = 5;
+        private static readonly TimeSpan IntervaloEntreEnviosRedefinicao = TimeSpan.FromSeconds(60);
+
+        private static string ChaveRedefinicao(string email) => $"redefinir-senha:{email.ToLowerInvariant()}";
+        private static string ChaveTentativas(string email) => $"redefinir-senha-tentativas:{email.ToLowerInvariant()}";
+        private static string ChaveEnvio(string email) => $"redefinir-senha-envio:{email.ToLowerInvariant()}";
+
         // Sempre responde OK, exista o e-mail ou não — evita que alguém descubra quais e-mails
-        // têm conta só tentando esse endpoint (enumeração de usuários).
+        // têm conta só tentando esse endpoint (enumeração de usuários). O código vai por e-mail ou por
+        // SMS (pro telefone do cadastro), conforme o canal escolhido; um novo pedido só é aceito depois
+        // de 60 segundos do anterior, pra ninguém usar isso pra encher a caixa (ou gastar SMS) de outra pessoa.
         [HttpPost("esqueci-senha")]
         public async Task<IActionResult> EsqueciSenha([FromBody] EsqueciSenhaRequest request)
         {
-            var usuario = await _userManager.FindByEmailAsync(request.Email);
+            const string respostaPadrao = "Se essa conta existir, enviamos um código de redefinição.";
+            var email = request.Email.Trim();
+
+            if (_cache.TryGetValue(ChaveEnvio(email), out _))
+                return Ok(new { mensagem = respostaPadrao });
+
+            _cache.Set(ChaveEnvio(email), true, IntervaloEntreEnviosRedefinicao);
+
+            var usuario = await _userManager.FindByEmailAsync(email);
 
             if (usuario is not null)
             {
                 var codigo = Random.Shared.Next(0, 1_000_000).ToString("D6");
                 var tokenIdentity = await _userManager.GeneratePasswordResetTokenAsync(usuario);
 
-                _cache.Set($"redefinir-senha:{request.Email.ToLowerInvariant()}", (codigo, tokenIdentity), CodigoRedefinicaoOptions);
+                _cache.Set(ChaveRedefinicao(email), (codigo, tokenIdentity), CodigoRedefinicaoOptions);
+                _cache.Remove(ChaveTentativas(email));
 
                 try
                 {
-                    var mensagem = EmailTemplates.RedefinicaoSenha(codigo);
-                    await _emailService.EnviarAsync(usuario.Email!, mensagem.Assunto, mensagem.CorpoHtml);
+                    if (request.Canal == CanalRedefinicaoSenha.Sms)
+                    {
+                        await _verificacaoSmsService.EnviarCodigoRedefinicaoSenhaAsync(usuario.Id, codigo);
+                    }
+                    else
+                    {
+                        var mensagem = EmailTemplates.RedefinicaoSenha(codigo);
+                        await _emailService.EnviarAsync(usuario.Email!, mensagem.Assunto, mensagem.CorpoHtml);
+                    }
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "Falha ao enviar e-mail de redefinição de senha para {Email}", usuario.Email);
+                    _logger.LogWarning(ex, "Falha ao enviar o código de redefinição de senha ({Canal}) para {Email}", request.Canal, usuario.Email);
                 }
             }
 
-            return Ok(new { mensagem = "Se esse e-mail tiver uma conta, enviamos um código de redefinição pra ele." });
+            return Ok(new { mensagem = respostaPadrao });
+        }
+
+        // Confere o código (sem gastá-lo) pra tela de "nova senha" só abrir depois que ele estiver certo.
+        // O código continua valendo até redefinir a senha — ver RedefinirSenha.
+        [HttpPost("validar-codigo-redefinicao")]
+        public IActionResult ValidarCodigoRedefinicao([FromBody] ValidarCodigoRedefinicaoRequest request)
+        {
+            var erro = ConferirCodigoRedefinicao(request.Email, request.Codigo, out _);
+
+            if (erro is not null)
+                return BadRequest(new { mensagem = erro });
+
+            return Ok(new { mensagem = "Código confirmado." });
+        }
+
+        // Devolve null quando o código está certo (e o token do Identity em "pendente"); senão a
+        // mensagem de erro. Conta as tentativas erradas e invalida o código ao passar do teto.
+        private string? ConferirCodigoRedefinicao(string email, string codigo, out (string Codigo, string TokenIdentity) pendente)
+        {
+            const string codigoInvalido = "Código inválido ou expirado. Peça um novo.";
+
+            if (!_cache.TryGetValue(ChaveRedefinicao(email), out pendente))
+                return codigoInvalido;
+
+            if (pendente.Codigo == codigo)
+                return null;
+
+            var tentativas = _cache.TryGetValue(ChaveTentativas(email), out int atual) ? atual + 1 : 1;
+
+            if (tentativas >= MaximoTentativasCodigoRedefinicao)
+            {
+                _cache.Remove(ChaveRedefinicao(email));
+                _cache.Remove(ChaveTentativas(email));
+                return "Muitas tentativas erradas. Peça um novo código.";
+            }
+
+            _cache.Set(ChaveTentativas(email), tentativas, CodigoRedefinicaoOptions);
+            return codigoInvalido;
         }
 
         [HttpPost("redefinir-senha")]
         public async Task<IActionResult> RedefinirSenha([FromBody] RedefinirSenhaRequest request)
         {
-            if (!_cache.TryGetValue($"redefinir-senha:{request.Email.ToLowerInvariant()}", out (string Codigo, string TokenIdentity) pendente)
-                || pendente.Codigo != request.Codigo)
-                return BadRequest(new { mensagem = "Código inválido ou expirado. Peça um novo." });
+            var erro = ConferirCodigoRedefinicao(request.Email, request.Codigo, out var pendente);
+
+            if (erro is not null)
+                return BadRequest(new { mensagem = erro });
 
             var usuario = await _userManager.FindByEmailAsync(request.Email);
 
@@ -308,7 +374,8 @@ namespace TransportesApp.Api.Controllers
             if (!resultado.Succeeded)
                 return BadRequest(resultado.Errors.Select(e => e.Description));
 
-            _cache.Remove($"redefinir-senha:{request.Email.ToLowerInvariant()}");
+            _cache.Remove(ChaveRedefinicao(request.Email));
+            _cache.Remove(ChaveTentativas(request.Email));
 
             var token = await GerarTokenAsync(usuario);
 
